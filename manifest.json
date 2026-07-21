@@ -1,0 +1,15 @@
+{
+  "name": "Polyclinique Ferhat Benybka",
+  "short_name": "PFB Gdyel",
+  "description": "Fiches patients, certificats médicaux, ordonnances et demandes de bilan",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F4F7F8",
+  "theme_color": "#1F5F74",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

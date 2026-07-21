@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Polyclinique Ferhat Benybka — Gestion médicale</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#1F5F74">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PFB Gdyel">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+  :root{
+    --bg:#F4F7F8;
+    --surface:#FFFFFF;
+    --ink:#1E2B30;
+    --muted:#64777C;
+    --border:#DCE3E5;
+    --primary:#1F5F74;
+    --primary-dark:#123C4A;
+    --accent:#C1793F;
+    --danger:#B23A3A;
+    --success:#2F7D5E;
+    --font-display: Georgia, 'Times New Roman', serif;
+    --font-ui: 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:var(--font-ui); line-height:1.5;
+  }
+  header.app{
+    background:linear-gradient(135deg, var(--primary-dark), var(--primary));
+    color:#fff; padding:22px 28px;
+    padding-top:calc(22px + env(safe-area-inset-top));
+    display:flex; align-items:center; gap:16px;
+  }
+  header.app .crest{
+    width:52px; height:52px; border-radius:50%;
+    background:#fff; color:var(--primary-dark);
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--font-display); font-weight:bold; font-size:22px;
+    flex-shrink:0;
+  }
+  header.app h1{
+    margin:0; font-family:var(--font-display); font-size:20px; letter-spacing:.3px;
+  }
+  header.app p{ margin:2px 0 0; font-size:13px; opacity:.85; }
+
+  nav.tabs{
+    display:flex; background:var(--surface); border-bottom:1px solid var(--border);
+    padding:0 20px; gap:4px; overflow-x:auto;
+  }
+  nav.tabs button{
+    border:none; background:transparent; padding:14px 18px;
+    font-size:14.5px; font-weight:600; color:var(--muted); cursor:pointer;
+    border-bottom:3px solid transparent; white-space:nowrap;
+  }
+  nav.tabs button.active{ color:var(--primary-dark); border-bottom-color:var(--accent); }
+  nav.tabs button:hover{ color:var(--primary); }
+
+  main{ max-width:1080px; margin:0 auto; padding:22px 20px 60px; }
+  .panel{ display:none; }
+  .panel.active{ display:block; }
+
+  .card{
+    background:var(--surface); border:1px solid var(--border); border-radius:10px;
+    padding:20px; margin-bottom:18px;
+  }
+  .card h2{
+    margin:0 0 14px; font-family:var(--font-display); font-size:17px; color:var(--primary-dark);
+    border-bottom:1px solid var(--border); padding-bottom:8px;
+  }
+  .grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px 16px; }
+  .field{ display:flex; flex-direction:column; gap:4px; }
+  .field.span2{ grid-column:span 2; }
+  label{ font-size:12.5px; color:var(--muted); font-weight:600; }
+  input, select, textarea{
+    font-family:inherit; font-size:14px; padding:8px 10px;
+    border:1px solid var(--border); border-radius:6px; background:#fff; color:var(--ink);
+  }
+  textarea{ resize:vertical; min-height:60px; }
+  input:focus, select:focus, textarea:focus{ outline:2px solid var(--primary); outline-offset:1px; }
+
+  .btn{
+    border:none; border-radius:6px; padding:9px 16px; font-size:14px; font-weight:600;
+    cursor:pointer; display:inline-flex; align-items:center; gap:6px;
+  }
+  .btn-primary{ background:var(--primary); color:#fff; }
+  .btn-primary:hover{ background:var(--primary-dark); }
+  .btn-accent{ background:var(--accent); color:#fff; }
+  .btn-accent:hover{ background:#a8642f; }
+  .btn-ghost{ background:transparent; color:var(--primary); border:1px solid var(--primary); }
+  .btn-ghost:hover{ background:#eef4f6; }
+  .btn-danger{ background:transparent; color:var(--danger); border:1px solid var(--danger); }
+  .btn-danger:hover{ background:#fbeceb; }
+  .row-actions{ display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+
+  table{ width:100%; border-collapse:collapse; font-size:13.5px; }
+  th, td{ text-align:left; padding:9px 8px; border-bottom:1px solid var(--border); }
+  th{ color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.4px; }
+  tr:hover td{ background:#f4f9fa; }
+  .tag{ display:inline-block; padding:2px 8px; border-radius:20px; font-size:11.5px; font-weight:700; }
+  .tag.danger{ background:#fbeceb; color:var(--danger); }
+  .tag.muted{ background:#eef2f2; color:var(--muted); }
+
+  .search-box{ position:relative; }
+  .suggestions{
+    position:absolute; z-index:20; top:100%; left:0; right:0;
+    background:#fff; border:1px solid var(--border); border-radius:6px;
+    max-height:220px; overflow-y:auto; box-shadow:0 6px 18px rgba(0,0,0,.12); display:none;
+  }
+  .suggestions div{ padding:8px 10px; cursor:pointer; font-size:13.5px; border-bottom:1px solid #f0f0f0; }
+  .suggestions div:hover{ background:#eef4f6; }
+  .suggestions small{ color:var(--muted); display:block; }
+
+  .med-line{
+    display:grid; grid-template-columns:2fr 1fr 1fr 1fr auto; gap:8px; align-items:center;
+    padding:8px 0; border-bottom:1px dashed var(--border);
+  }
+  .med-line .med-name{ font-weight:600; }
+  .empty-hint{ color:var(--muted); font-size:13.5px; font-style:italic; padding:10px 0; }
+
+  /* Printable document */
+  #printArea{ display:none; }
+  .doc-page{
+    background:#fff; width:210mm; min-height:148mm; margin:0 auto; padding:18mm 16mm;
+    font-family:var(--font-display); color:#111;
+  }
+  .doc-header{ display:flex; justify-content:space-between; border-bottom:2px solid var(--primary-dark); padding-bottom:10px; margin-bottom:22px; }
+  .doc-header .inst{ font-size:13px; line-height:1.5; }
+  .doc-header .inst strong{ font-size:15px; display:block; }
+  .doc-header .doctype{ text-align:right; font-size:12px; color:#444; }
+  .doc-title{ text-align:center; font-size:20px; font-weight:bold; text-transform:uppercase; letter-spacing:1px; margin:10px 0 26px; }
+  .doc-body{ font-size:14.5px; line-height:2; }
+  .doc-body .blank{ display:inline-block; min-width:120px; border-bottom:1px solid #333; padding:0 4px; }
+  .rx-table{ width:100%; border-collapse:collapse; margin-top:10px; }
+  .rx-table td{ padding:8px 4px; border-bottom:1px solid #ddd; vertical-align:top; font-size:14px; }
+  .rx-table .n{ font-weight:bold; }
+  .doc-footer{ margin-top:60px; display:flex; justify-content:space-between; font-size:13px; }
+  .signature-box{ text-align:center; width:220px; }
+  .signature-line{ margin-top:50px; border-top:1px solid #333; padding-top:4px; }
+
+  @media print{
+    body *{ visibility:hidden; }
+    #printArea, #printArea *{ visibility:visible; }
+    #printArea{ display:block; position:absolute; top:0; left:0; width:100%; }
+    .doc-page{ box-shadow:none; margin:0; width:auto; }
+  }
+  @media (max-width:640px){
+    .grid{ grid-template-columns:1fr; }
+    .field.span2{ grid-column:span 1; }
+    .med-line{ grid-template-columns:1fr 1fr; }
+  }
+  .notice{
+    background:#FFF7EC; border:1px solid #EAD3A8; color:#7A5A20;
+    padding:10px 14px; border-radius:8px; font-size:13px; margin-bottom:16px;
+  }
+</style>
+</head>
+<body>
+
+<header class="app">
+  <div class="crest">FB</div>
+  <div>
+    <h1>Polyclinique Ferhat Benybka — Gdyel</h1>
+    <p>Système de gestion des patients, certificats et ordonnances</p>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" data-tab="patients">Fiches patients</button>
+  <button class="tab-btn" data-tab="certificat">Certificat médical</button>
+  <button class="tab-btn" data-tab="ordonnance">Ordonnance</button>
+  <button class="tab-btn" data-tab="bilan">Demande de bilan</button>
+</nav>
+
+<main>
+
+<!-- ================= PATIENTS ================= -->
+<section id="patients" class="panel active">
+  <div class="card">
+    <h2>Nouvelle fiche patient</h2>
+    <div class="grid" id="patientForm">
+      <div class="field"><label>Nom</label><input id="p_nom" type="text"></div>
+      <div class="field"><label>Prénom</label><input id="p_prenom" type="text"></div>
+      <div class="field"><label>Date de naissance</label><input id="p_naissance" type="date"></div>
+      <div class="field"><label>Sexe</label>
+        <select id="p_sexe"><option value="">—</option><option value="M">Masculin</option><option value="F">Féminin</option></select>
+      </div>
+      <div class="field"><label>N° dossier</label><input id="p_dossier" type="text" placeholder="ex: FB-2026-014"></div>
+      <div class="field"><label>Téléphone</label><input id="p_tel" type="tel"></div>
+      <div class="field span2"><label>Adresse</label><input id="p_adresse" type="text"></div>
+      <div class="field"><label>Groupe sanguin</label>
+        <select id="p_groupe"><option value="">—</option><option>O+</option><option>O-</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option></select>
+      </div>
+      <div class="field span2"><label>Allergies connues</label><input id="p_allergies" type="text" placeholder="ex: Pénicilline"></div>
+      <div class="field span2"><label>Antécédents médicaux</label><textarea id="p_antecedents"></textarea></div>
+    </div>
+    <div class="row-actions">
+      <button class="btn btn-primary" onclick="savePatient()">Enregistrer la fiche</button>
+      <button class="btn btn-ghost" onclick="clearPatientForm()">Vider le formulaire</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Patients enregistrés (<span id="patientCount">0</span>)</h2>
+    <div class="row-actions" style="margin-top:0; margin-bottom:14px;">
+      <input id="patientSearch" type="text" placeholder="Rechercher un patient…" oninput="renderPatients()" style="flex:1; min-width:200px;">
+      <button class="btn btn-ghost" onclick="exportPatients()">Exporter (JSON)</button>
+      <label class="btn btn-ghost" style="cursor:pointer;">Importer (JSON)
+        <input type="file" accept=".json" style="display:none" onchange="importPatients(event)">
+      </label>
+    </div>
+    <table>
+      <thead><tr><th>Nom</th><th>Prénom</th><th>N° dossier</th><th>Naissance</th><th>Allergies</th><th></th></tr></thead>
+      <tbody id="patientTableBody"></tbody>
+    </table>
+    <p class="empty-hint" id="patientEmptyHint">Aucun patient enregistré pour l'instant.</p>
+  </div>
+</section>
+
+<!-- ================= CERTIFICAT ================= -->
+<section id="certificat" class="panel">
+  <div class="card">
+    <h2>Médecin & type de certificat</h2>
+    <div class="grid">
+      <div class="field"><label>Nom du médecin</label><input id="c_medecin" type="text" placeholder="Dr. ..."></div>
+      <div class="field"><label>Qualification</label><input id="c_qualif" type="text" placeholder="ex: Médecin généraliste"></div>
+      <div class="field"><label>Type de certificat</label>
+        <select id="c_type">
+          <option value="repos">Certificat de repos</option>
+          <option value="aptitude">Certificat d'aptitude</option>
+          <option value="constat">Certificat de constatation</option>
+          <option value="vaccination">Certificat de vaccination</option>
+          <option value="scolarite">Certificat pour établissement scolaire</option>
+          <option value="autre">Autre / libre</option>
+        </select>
+      </div>
+      <div class="field"><label>Date du certificat</label><input id="c_date" type="date"></div>
+      <div class="field"><label>Durée de repos (jours)</label><input id="c_duree" type="number" min="0" placeholder="si applicable"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Patient concerné</h2>
+    <div class="grid">
+      <div class="field span2"><label>Sélectionner un patient enregistré</label>
+        <select id="c_patientSelect" onchange="fillCertPatient()"><option value="">— saisie manuelle —</option></select>
+      </div>
+      <div class="field"><label>Nom et prénom</label><input id="c_nomprenom" type="text"></div>
+      <div class="field"><label>Date de naissance</label><input id="c_naissance" type="date"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Contenu</h2>
+    <div class="field">
+      <label>Motif / observations</label>
+      <textarea id="c_motif" placeholder="Texte libre à intégrer dans le certificat…"></textarea>
+    </div>
+  </div>
+
+  <div class="row-actions">
+    <button class="btn btn-accent" onclick="generateCertificate()">Aperçu & impression</button>
+  </div>
+</section>
+
+<!-- ================= ORDONNANCE ================= -->
+<section id="ordonnance" class="panel">
+  <div class="notice">
+    La liste de médicaments intégrée couvre les molécules et classes thérapeutiques les plus courantes (DCI). Elle ne reproduit pas le contenu propriétaire du dictionnaire Vidal — vous pouvez ajouter vos propres médicaments via le bouton « Ajouter un médicament personnalisé ».
+  </div>
+  <div class="card">
+    <h2>Médecin & patient</h2>
+    <div class="grid">
+      <div class="field"><label>Nom du médecin</label><input id="o_medecin" type="text" placeholder="Dr. ..."></div>
+      <div class="field"><label>Qualification</label><input id="o_qualif" type="text" placeholder="ex: Médecin généraliste"></div>
+      <div class="field"><label>Date de l'ordonnance</label><input id="o_date" type="date"></div>
+      <div class="field span2"><label>Sélectionner un patient enregistré</label>
+        <select id="o_patientSelect" onchange="fillRxPatient()"><option value="">— saisie manuelle —</option></select>
+      </div>
+      <div class="field"><label>Nom et prénom</label><input id="o_nomprenom" type="text"></div>
+      <div class="field"><label>Âge</label><input id="o_age" type="text" placeholder="ex: 34 ans"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Médicaments</h2>
+    <div class="search-box">
+      <input id="medSearch" type="text" placeholder="Rechercher un médicament (DCI ou nom commercial)…" oninput="searchMed()" autocomplete="off">
+      <div class="suggestions" id="medSuggestions"></div>
+    </div>
+    <div class="row-actions" style="margin-top:10px;">
+      <button class="btn btn-ghost" onclick="addCustomMed()">+ Ajouter un médicament personnalisé</button>
+    </div>
+    <div id="rxList" style="margin-top:16px;"></div>
+    <p class="empty-hint" id="rxEmptyHint">Aucun médicament ajouté à l'ordonnance.</p>
+  </div>
+
+  <div class="card">
+    <h2>Instructions complémentaires</h2>
+    <textarea id="o_notes" placeholder="Conseils, régime, recommandations générales…"></textarea>
+  </div>
+
+  <div class="row-actions">
+    <button class="btn btn-accent" onclick="generatePrescription()">Aperçu & impression</button>
+  </div>
+</section>
+
+<!-- ================= DEMANDE DE BILAN ================= -->
+<section id="bilan" class="panel">
+  <div class="card">
+    <h2>Médecin & patient</h2>
+    <div class="grid">
+      <div class="field"><label>Nom du médecin</label><input id="b_medecin" type="text" placeholder="Dr. ..."></div>
+      <div class="field"><label>Qualification</label><input id="b_qualif" type="text" placeholder="ex: Gastro-entérologue"></div>
+      <div class="field"><label>Date de la demande</label><input id="b_date" type="date"></div>
+      <div class="field span2"><label>Sélectionner un patient enregistré</label>
+        <select id="b_patientSelect" onchange="fillBilanPatient()"><option value="">— saisie manuelle —</option></select>
+      </div>
+      <div class="field"><label>Nom et prénom</label><input id="b_nomprenom" type="text"></div>
+      <div class="field"><label>Âge</label><input id="b_age" type="text" placeholder="ex: 45 ans"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Analyses demandées</h2>
+    <div class="row-actions" style="margin-top:0; margin-bottom:14px;">
+      <button class="btn btn-ghost" onclick="toggleAllBilan(true)">Tout cocher</button>
+      <button class="btn btn-ghost" onclick="toggleAllBilan(false)">Tout décocher</button>
+      <input id="bilanSearch" type="text" placeholder="Filtrer les analyses…" oninput="renderBilanChecklist()" style="flex:1; min-width:200px;">
+    </div>
+    <div class="grid" id="bilanChecklist" style="grid-template-columns:1fr 1fr; align-items:start;"></div>
+    <div class="field" style="margin-top:14px;">
+      <label>Analyse complémentaire (hors liste)</label>
+      <input id="b_autre" type="text" placeholder="ex: Autre examen non listé">
+    </div>
+  </div>
+
+  <div class="row-actions">
+    <button class="btn btn-accent" onclick="generateBilan()">Aperçu & impression</button>
+  </div>
+</section>
+
+</main>
+
+<!-- ================= PRINT AREA ================= -->
+<div id="printArea">
+  <div class="doc-page" id="docPage"></div>
+</div>
+
+<script>
+/* ---------- STATE ---------- */
+let patients = [];
+let rxItems = []; // {name, dosage, posologie, duree}
+let medIdCounter = 0;
+let bilanChecked = new Set();
+
+/* ---------- MEDICATION DATABASE (common DCI, generic list) ---------- */
+const MEDICATIONS = [
+  {n:"Paracétamol", c:"Antalgique / Antipyrétique", d:["500 mg cp","1 g cp","1 g sachet","perfusion 1g/100ml"]},
+  {n:"Ibuprofène", c:"AINS", d:["200 mg cp","400 mg cp","600 mg cp"]},
+  {n:"Acide acétylsalicylique (Aspirine)", c:"Antalgique / Antiagrégant", d:["100 mg cp","500 mg cp"]},
+  {n:"Diclofénac", c:"AINS", d:["50 mg cp","75 mg inj","gel topique"]},
+  {n:"Tramadol", c:"Antalgique palier II", d:["50 mg gélule","100 mg LP"]},
+  {n:"Amoxicilline", c:"Antibiotique (pénicilline)", d:["500 mg gélule","1 g cp","suspension 250mg/5ml"]},
+  {n:"Amoxicilline + Acide clavulanique", c:"Antibiotique", d:["1 g cp","500mg/125mg cp"]},
+  {n:"Azithromycine", c:"Antibiotique (macrolide)", d:["250 mg cp","500 mg cp"]},
+  {n:"Ciprofloxacine", c:"Antibiotique (fluoroquinolone)", d:["500 mg cp","250 mg cp"]},
+  {n:"Céfixime", c:"Antibiotique (céphalosporine)", d:["200 mg cp","suspension 100mg/5ml"]},
+  {n:"Métronidazole", c:"Antibactérien / Antiparasitaire", d:["500 mg cp","ovule 500mg"]},
+  {n:"Doxycycline", c:"Antibiotique (tétracycline)", d:["100 mg cp"]},
+  {n:"Clarithromycine", c:"Antibiotique (macrolide)", d:["500 mg cp"]},
+  {n:"Oméprazole", c:"Inhibiteur de la pompe à protons", d:["20 mg gélule","40 mg gélule"]},
+  {n:"Ésoméprazole", c:"Inhibiteur de la pompe à protons", d:["20 mg cp","40 mg cp"]},
+  {n:"Ranitidine", c:"Anti-H2", d:["150 mg cp"]},
+  {n:"Dompéridone", c:"Antiémétique", d:["10 mg cp"]},
+  {n:"Métoclopramide", c:"Antiémétique", d:["10 mg cp"]},
+  {n:"Lopéramide", c:"Antidiarrhéique", d:["2 mg gélule"]},
+  {n:"Smectite", c:"Antidiarrhéique", d:["sachet 3g"]},
+  {n:"Sels de réhydratation orale (SRO)", c:"Réhydratation", d:["sachet"]},
+  {n:"Salbutamol", c:"Bronchodilatateur (béta-2)", d:["inhalateur 100µg","sirop"]},
+  {n:"Béclométasone", c:"Corticoïde inhalé", d:["inhalateur 250µg"]},
+  {n:"Théophylline", c:"Bronchodilatateur", d:["LP 300 mg"]},
+  {n:"Cétirizine", c:"Antihistaminique", d:["10 mg cp"]},
+  {n:"Loratadine", c:"Antihistaminique", d:["10 mg cp"]},
+  {n:"Dexchlorphéniramine", c:"Antihistaminique", d:["2 mg cp"]},
+  {n:"Prednisolone", c:"Corticoïde", d:["5 mg cp","20 mg cp"]},
+  {n:"Dexaméthasone", c:"Corticoïde", d:["0.5 mg cp","4 mg inj"]},
+  {n:"Amlodipine", c:"Antihypertenseur (inhib. calcique)", d:["5 mg cp","10 mg cp"]},
+  {n:"Lisinopril", c:"Antihypertenseur (IEC)", d:["5 mg cp","20 mg cp"]},
+  {n:"Périndopril", c:"Antihypertenseur (IEC)", d:["5 mg cp","10 mg cp"]},
+  {n:"Losartan", c:"Antihypertenseur (ARA II)", d:["50 mg cp","100 mg cp"]},
+  {n:"Valsartan", c:"Antihypertenseur (ARA II)", d:["80 mg cp","160 mg cp"]},
+  {n:"Bisoprolol", c:"Bêta-bloquant", d:["5 mg cp","10 mg cp"]},
+  {n:"Aténolol", c:"Bêta-bloquant", d:["50 mg cp","100 mg cp"]},
+  {n:"Furosémide", c:"Diurétique de l'anse", d:["40 mg cp","20 mg inj"]},
+  {n:"Hydrochlorothiazide", c:"Diurétique thiazidique", d:["25 mg cp"]},
+  {n:"Spironolactone", c:"Diurétique épargneur de potassium", d:["25 mg cp","50 mg cp"]},
+  {n:"Atorvastatine", c:"Hypolipémiant (statine)", d:["10 mg cp","20 mg cp","40 mg cp"]},
+  {n:"Simvastatine", c:"Hypolipémiant (statine)", d:["20 mg cp","40 mg cp"]},
+  {n:"Metformine", c:"Antidiabétique oral", d:["500 mg cp","850 mg cp","1000 mg cp"]},
+  {n:"Gliclazide", c:"Antidiabétique oral (sulfamide)", d:["30 mg LM cp","80 mg cp"]},
+  {n:"Glimépiride", c:"Antidiabétique oral (sulfamide)", d:["2 mg cp","4 mg cp"]},
+  {n:"Insuline rapide", c:"Insuline", d:["100 UI/ml inj"]},
+  {n:"Insuline NPH", c:"Insuline intermédiaire", d:["100 UI/ml inj"]},
+  {n:"Lévothyroxine", c:"Hormone thyroïdienne", d:["25 µg cp","50 µg cp","100 µg cp"]},
+  {n:"Warfarine", c:"Anticoagulant", d:["5 mg cp"]},
+  {n:"Clopidogrel", c:"Antiagrégant plaquettaire", d:["75 mg cp"]},
+  {n:"Héparine (enoxaparine)", c:"Anticoagulant injectable", d:["4000 UI/0.4ml inj","6000 UI/0.6ml inj"]},
+  {n:"Fer (sulfate ferreux)", c:"Antianémique", d:["80 mg cp"]},
+  {n:"Acide folique", c:"Vitamine B9", d:["5 mg cp"]},
+  {n:"Vitamine D3 (cholécalciférol)", c:"Vitamine", d:["ampoule 200 000 UI","gouttes"]},
+  {n:"Vitamine B12", c:"Vitamine", d:["1000 µg inj"]},
+  {n:"Vitamine C", c:"Vitamine", d:["500 mg cp effervescent"]},
+  {n:"Calcium + Vitamine D", c:"Supplément", d:["cp à croquer"]},
+  {n:"Diazépam", c:"Anxiolytique (benzodiazépine)", d:["5 mg cp","10 mg cp"]},
+  {n:"Alprazolam", c:"Anxiolytique (benzodiazépine)", d:["0.25 mg cp","0.5 mg cp"]},
+  {n:"Zolpidem", c:"Hypnotique", d:["10 mg cp"]},
+  {n:"Amitriptyline", c:"Antidépresseur tricyclique", d:["25 mg cp"]},
+  {n:"Fluoxétine", c:"Antidépresseur (ISRS)", d:["20 mg gélule"]},
+  {n:"Sertraline", c:"Antidépresseur (ISRS)", d:["50 mg cp"]},
+  {n:"Halopéridol", c:"Antipsychotique", d:["5 mg cp"]},
+  {n:"Carbamazépine", c:"Antiépileptique", d:["200 mg cp"]},
+  {n:"Acide valproïque", c:"Antiépileptique", d:["500 mg cp LP"]},
+  {n:"Ondansétron", c:"Antiémétique (antagoniste 5-HT3)", d:["4 mg cp","8 mg inj"]},
+  {n:"Buscopan (Butylhyoscine)", c:"Antispasmodique", d:["10 mg cp","20 mg inj"]},
+  {n:"Phloroglucinol", c:"Antispasmodique", d:["80 mg cp lyoc"]},
+  {n:"Chlorhexidine (bain de bouche)", c:"Antiseptique local", d:["solution"]},
+  {n:"Povidone iodée (Bétadine)", c:"Antiseptique local", d:["solution 10%"]},
+  {n:"Mupirocine", c:"Antibiotique topique", d:["pommade 2%"]},
+  {n:"Clotrimazole", c:"Antifongique topique", d:["crème 1%"]},
+  {n:"Fluconazole", c:"Antifongique oral", d:["150 mg gélule"]},
+  {n:"Aciclovir", c:"Antiviral", d:["200 mg cp","crème 5%"]},
+  {n:"Vaccin antitétanique", c:"Vaccin", d:["dose IM"]},
+  {n:"Sérum physiologique 0.9%", c:"Solution de perfusion / lavage", d:["500 ml","dosettes nasales"]},
+  {n:"Ringer lactate", c:"Solution de perfusion", d:["500 ml"]},
+  {n:"Glucosé 5%", c:"Solution de perfusion", d:["500 ml"]},
+];
+
+/* ---------- BILAN CHECKLIST (from clinic's paper "Demande de bilan" form) ---------- */
+const BILAN_COL1 = [
+  "FNS + équilibre leucocytaire","Ferritinemie","Groupage / RH","VS","CRP","ASLO","TP - TCK","INR",
+  "Fibrinogène","TROPONINE","Vit B12","FSP","GLYCEMIE A JEUN","HBA1C","Cholestérol HDL, LDL","Triglycéride",
+  "Bilirubine totale, directe-indirecte","GGT","PAL","ASAT - ALAT","Albuminémie","Urée / créatinine",
+  "Clairance créatinine","Chimie des urines","Acide urique","ECBU + ATB gramme","Protéinurie des 24H",
+  "Ionogramme sanguin","Calcémie, Vit D","TSH us","T4, T3","Cortisolémie de base à 8H"
+];
+const BILAN_COL2 = [
+  "COPRO + PARASITO des selles","Recherche de sang dans les selles","Lipasémie, CA 19.9","Alpha Foeto-protéine",
+  "ACE","Chromogranine A","Électrophorèse des protéines sériques","FAN","Ac anti muscle lisse",
+  "Ac antimitochondrie type 2","Dosage des IgG4","Ac anti gp 210","Ac anti sp 100","Sérologie HYDATIQUE",
+  "Sérologie BRUCELLOSE","Sérologie SYPHILIS","Sérologie B","Ag HBS","Ac anti HBC totaux et IgM","Ac anti HBS",
+  "Ag HBE, Ac anti HBE","Sérologie hépatite C","Sérologie A : Ac HAV titrage IgG/IgM","Sérologie HIV",
+  "Ac anti transglutaminase IgA","Ac anti transglutaminase IgG","Ac anti endomysium IgA + IgG",
+  "Ac anti gliadine IgA + IgG","Sérologie Helicobacter pylori","CALPROTECTINE FÉCALE",
+  "Dosage des IgE spécifiques","IDRT / QUANTIFERAN"
+];
+
+/* ---------- INIT ---------- */
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+  });
+});
+document.getElementById('c_date').valueAsDate = new Date();
+document.getElementById('o_date').valueAsDate = new Date();
+document.getElementById('b_date').valueAsDate = new Date();
+renderPatients();
+renderRxList();
+renderBilanChecklist();
+
+/* ---------- PATIENTS ---------- */
+function savePatient(){
+  const nom = document.getElementById('p_nom').value.trim();
+  const prenom = document.getElementById('p_prenom').value.trim();
+  if(!nom || !prenom){ alert("Merci de renseigner au moins le nom et le prénom."); return; }
+  patients.push({
+    id: 'p'+Date.now(),
+    nom, prenom,
+    naissance: document.getElementById('p_naissance').value,
+    sexe: document.getElementById('p_sexe').value,
+    dossier: document.getElementById('p_dossier').value.trim(),
+    tel: document.getElementById('p_tel').value.trim(),
+    adresse: document.getElementById('p_adresse').value.trim(),
+    groupe: document.getElementById('p_groupe').value,
+    allergies: document.getElementById('p_allergies').value.trim(),
+    antecedents: document.getElementById('p_antecedents').value.trim(),
+  });
+  clearPatientForm();
+  renderPatients();
+  refreshPatientSelects();
+}
+function clearPatientForm(){
+  ['p_nom','p_prenom','p_naissance','p_dossier','p_tel','p_adresse','p_allergies','p_antecedents'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('p_sexe').value='';
+  document.getElementById('p_groupe').value='';
+}
+function deletePatient(id){
+  if(!confirm("Supprimer cette fiche patient ?")) return;
+  patients = patients.filter(p=>p.id!==id);
+  renderPatients();
+  refreshPatientSelects();
+}
+function renderPatients(){
+  const q = (document.getElementById('patientSearch').value||'').toLowerCase();
+  const body = document.getElementById('patientTableBody');
+  const filtered = patients.filter(p => (p.nom+' '+p.prenom+' '+p.dossier).toLowerCase().includes(q));
+  body.innerHTML = filtered.map(p=>`
+    <tr>
+      <td>${escapeHtml(p.nom)}</td>
+      <td>${escapeHtml(p.prenom)}</td>
+      <td>${escapeHtml(p.dossier||'—')}</td>
+      <td>${p.naissance||'—'}</td>
+      <td>${p.allergies ? `<span class="tag danger">${escapeHtml(p.allergies)}</span>` : `<span class="tag muted">Aucune</span>`}</td>
+      <td><button class="btn btn-danger" style="padding:5px 10px;font-size:12.5px;" onclick="deletePatient('${p.id}')">Supprimer</button></td>
+    </tr>
+  `).join('');
+  document.getElementById('patientCount').textContent = patients.length;
+  document.getElementById('patientEmptyHint').style.display = patients.length ? 'none' : 'block';
+  refreshPatientSelects();
+}
+function refreshPatientSelects(){
+  ['c_patientSelect','o_patientSelect','b_patientSelect'].forEach(id=>{
+    const sel = document.getElementById(id);
+    const current = sel.value;
+    sel.innerHTML = '<option value="">— saisie manuelle —</option>' +
+      patients.map(p=>`<option value="${p.id}">${escapeHtml(p.nom)} ${escapeHtml(p.prenom)} ${p.dossier?('('+escapeHtml(p.dossier)+')'):''}</option>`).join('');
+    sel.value = patients.find(p=>p.id===current) ? current : '';
+  });
+}
+function exportPatients(){
+  const blob = new Blob([JSON.stringify(patients,null,2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'patients-ferhat-benybka.json';
+  a.click();
+}
+function importPatients(evt){
+  const file = evt.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e=>{
+    try{
+      const data = JSON.parse(e.target.result);
+      if(Array.isArray(data)){
+        patients = patients.concat(data.filter(d=>d && d.nom));
+        renderPatients();
+      } else { alert("Fichier invalide."); }
+    }catch(err){ alert("Impossible de lire ce fichier JSON."); }
+  };
+  reader.readAsText(file);
+}
+function escapeHtml(s){
+  return (s||'').replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+/* ---------- CERTIFICAT ---------- */
+function fillCertPatient(){
+  const id = document.getElementById('c_patientSelect').value;
+  const p = patients.find(x=>x.id===id);
+  if(!p) return;
+  document.getElementById('c_nomprenom').value = p.nom+' '+p.prenom;
+  document.getElementById('c_naissance').value = p.naissance||'';
+}
+function generateCertificate(){
+  const medecin = document.getElementById('c_medecin').value.trim() || '……………………………';
+  const qualif = document.getElementById('c_qualif').value.trim() || 'Médecin';
+  const type = document.getElementById('c_type').value;
+  const date = document.getElementById('c_date').value ? formatDate(document.getElementById('c_date').value) : formatDate(new Date().toISOString().slice(0,10));
+  const duree = document.getElementById('c_duree').value;
+  const nomprenom = document.getElementById('c_nomprenom').value.trim() || '……………………………';
+  const naissance = document.getElementById('c_naissance').value ? formatDate(document.getElementById('c_naissance').value) : '……………';
+  const motif = document.getElementById('c_motif').value.trim();
+
+  const titles = {
+    repos: "Certificat médical de repos",
+    aptitude: "Certificat médical d'aptitude",
+    constat: "Certificat de constatation",
+    vaccination: "Certificat de vaccination",
+    scolarite: "Certificat médical scolaire",
+    autre: "Certificat médical"
+  };
+
+  let bodyHtml = `<p>Je soussigné(e), <strong>Dr. ${escapeHtml(medecin)}</strong>, ${escapeHtml(qualif)}, certifie avoir examiné ce jour :</p>
+  <p><strong>${escapeHtml(nomprenom)}</strong>, né(e) le <span class="blank">${naissance}</span></p>`;
+
+  if(type === 'repos'){
+    bodyHtml += `<p>et lui prescris un repos médical de <strong>${duree || '……'} jour(s)</strong>, à compter du <span class="blank">${date}</span>.</p>`;
+  } else if(type === 'aptitude'){
+    bodyHtml += `<p>et déclare, à l'issue de cet examen, que l'intéressé(e) est <strong>apte</strong> à reprendre son activité / ses fonctions.</p>`;
+  } else if(type === 'vaccination'){
+    bodyHtml += `<p>et certifie que l'intéressé(e) a bénéficié de la vaccination suivante, conformément au calendrier vaccinal en vigueur.</p>`;
+  } else if(type === 'scolarite'){
+    bodyHtml += `<p>et certifie que l'état de santé de l'intéressé(e) est compatible avec la fréquentation scolaire.</p>`;
+  } else {
+    bodyHtml += `<p>et établis le présent certificat pour servir et valoir ce que de droit.</p>`;
+  }
+
+  if(motif){
+    bodyHtml += `<p><strong>Observations :</strong> ${escapeHtml(motif)}</p>`;
+  }
+  bodyHtml += `<p style="margin-top:20px;">Certificat établi à la demande de l'intéressé(e) et remis en main propre pour servir et valoir ce que de droit.</p>`;
+
+  const doc = `
+    <div class="doc-header">
+      <div class="inst">
+        <strong>Polyclinique Ferhat Benybka</strong>
+        Gdyel — Wilaya d'Oran<br>
+        Établissement Public de Santé de Proximité
+      </div>
+      <div class="doctype">Gdyel, le ${date}</div>
+    </div>
+    <div class="doc-title">${titles[type]}</div>
+    <div class="doc-body">${bodyHtml}</div>
+    <div class="doc-footer">
+      <div></div>
+      <div class="signature-box">
+        <div>Cachet et signature du médecin</div>
+        <div class="signature-line">Dr. ${escapeHtml(medecin)}</div>
+      </div>
+    </div>
+  `;
+  document.getElementById('docPage').innerHTML = doc;
+  printDoc();
+}
+
+/* ---------- ORDONNANCE ---------- */
+function fillRxPatient(){
+  const id = document.getElementById('o_patientSelect').value;
+  const p = patients.find(x=>x.id===id);
+  if(!p) return;
+  document.getElementById('o_nomprenom').value = p.nom+' '+p.prenom;
+  if(p.naissance){
+    const age = computeAge(p.naissance);
+    document.getElementById('o_age').value = age + ' ans';
+  }
+}
+function computeAge(dateStr){
+  const b = new Date(dateStr); const now = new Date();
+  let age = now.getFullYear()-b.getFullYear();
+  if(now.getMonth()<b.getMonth() || (now.getMonth()===b.getMonth() && now.getDate()<b.getDate())) age--;
+  return age;
+}
+function searchMed(){
+  const q = document.getElementById('medSearch').value.trim().toLowerCase();
+  const box = document.getElementById('medSuggestions');
+  if(q.length<2){ box.style.display='none'; box.innerHTML=''; return; }
+  const results = MEDICATIONS.filter(m=>m.n.toLowerCase().includes(q)).slice(0,10);
+  if(!results.length){ box.style.display='none'; return; }
+  box.innerHTML = results.map((m,i)=>`
+    <div onclick='selectMed(${JSON.stringify(m).replace(/'/g,"&#39;")})'>
+      ${escapeHtml(m.n)}<small>${escapeHtml(m.c)}</small>
+    </div>`).join('');
+  box.style.display='block';
+}
+function selectMed(m){
+  rxItems.push({name:m.n, dosage:(m.d && m.d[0]) || '', posologie:'', duree:''});
+  document.getElementById('medSearch').value='';
+  document.getElementById('medSuggestions').style.display='none';
+  renderRxList();
+}
+function addCustomMed(){
+  const name = prompt("Nom du médicament :");
+  if(!name) return;
+  rxItems.push({name, dosage:'', posologie:'', duree:''});
+  renderRxList();
+}
+function removeRxItem(idx){
+  rxItems.splice(idx,1);
+  renderRxList();
+}
+function renderRxList(){
+  const el = document.getElementById('rxList');
+  el.innerHTML = rxItems.map((item,idx)=>`
+    <div class="med-line">
+      <div class="med-name">${idx+1}. ${escapeHtml(item.name)}</div>
+      <input type="text" placeholder="Dosage" value="${escapeHtml(item.dosage)}" onchange="rxItems[${idx}].dosage=this.value">
+      <input type="text" placeholder="Posologie (ex: 1cp x3/j)" value="${escapeHtml(item.posologie)}" onchange="rxItems[${idx}].posologie=this.value">
+      <input type="text" placeholder="Durée" value="${escapeHtml(item.duree)}" onchange="rxItems[${idx}].duree=this.value">
+      <button class="btn btn-danger" style="padding:5px 10px;font-size:12px;" onclick="removeRxItem(${idx})">✕</button>
+    </div>
+  `).join('');
+  document.getElementById('rxEmptyHint').style.display = rxItems.length ? 'none' : 'block';
+}
+function generatePrescription(){
+  if(!rxItems.length){ alert("Ajoutez au moins un médicament à l'ordonnance."); return; }
+  const medecin = document.getElementById('o_medecin').value.trim() || '……………………………';
+  const qualif = document.getElementById('o_qualif').value.trim() || 'Médecin';
+  const date = document.getElementById('o_date').value ? formatDate(document.getElementById('o_date').value) : formatDate(new Date().toISOString().slice(0,10));
+  const nomprenom = document.getElementById('o_nomprenom').value.trim() || '……………………………';
+  const age = document.getElementById('o_age').value.trim() || '……';
+  const notes = document.getElementById('o_notes').value.trim();
+
+  const rows = rxItems.map((it,i)=>`
+    <tr>
+      <td class="n">${i+1}.</td>
+      <td>
+        <div><strong>${escapeHtml(it.name)}</strong>${it.dosage?(' — '+escapeHtml(it.dosage)):''}</div>
+        <div style="color:#555;">${escapeHtml(it.posologie||'Posologie selon avis médical')}${it.duree?(' — pendant '+escapeHtml(it.duree)):''}</div>
+      </td>
+    </tr>`).join('');
+
+  const doc = `
+    <div class="doc-header">
+      <div class="inst">
+        <strong>Polyclinique Ferhat Benybka</strong>
+        Gdyel — Wilaya d'Oran<br>
+        Établissement Public de Santé de Proximité
+      </div>
+      <div class="doctype">Gdyel, le ${date}</div>
+    </div>
+    <div class="doc-title">Ordonnance médicale</div>
+    <div class="doc-body">
+      <p><strong>Dr. ${escapeHtml(medecin)}</strong> — ${escapeHtml(qualif)}</p>
+      <p>Patient : <strong>${escapeHtml(nomprenom)}</strong> — Âge : ${escapeHtml(age)}</p>
+      <table class="rx-table"><tbody>${rows}</tbody></table>
+      ${notes ? `<p style="margin-top:16px;"><strong>Recommandations :</strong> ${escapeHtml(notes)}</p>` : ''}
+    </div>
+    <div class="doc-footer">
+      <div></div>
+      <div class="signature-box">
+        <div>Cachet et signature du médecin</div>
+        <div class="signature-line">Dr. ${escapeHtml(medecin)}</div>
+      </div>
+    </div>
+  `;
+  document.getElementById('docPage').innerHTML = doc;
+  printDoc();
+}
+
+/* ---------- DEMANDE DE BILAN ---------- */
+function renderBilanChecklist(){
+  const q = (document.getElementById('bilanSearch').value||'').toLowerCase();
+  const container = document.getElementById('bilanChecklist');
+  const makeCol = (list, offset) => list.map((t,i)=>{
+    const idx = offset+i;
+    if(q && !t.toLowerCase().includes(q)) return '';
+    const checked = bilanChecked.has(t) ? 'checked' : '';
+    return `<label style="display:flex; align-items:center; gap:8px; font-weight:400; font-size:13.5px; padding:3px 0; cursor:pointer;">
+      <input type="checkbox" ${checked} onchange="toggleBilanItem('${t.replace(/'/g,"\\'")}')" style="width:16px; height:16px;">
+      ${escapeHtml(t)}
+    </label>`;
+  }).join('');
+  container.innerHTML = `<div>${makeCol(BILAN_COL1,0)}</div><div>${makeCol(BILAN_COL2,BILAN_COL1.length)}</div>`;
+}
+function toggleBilanItem(t){
+  if(bilanChecked.has(t)) bilanChecked.delete(t); else bilanChecked.add(t);
+}
+function toggleAllBilan(state){
+  bilanChecked = state ? new Set([...BILAN_COL1, ...BILAN_COL2]) : new Set();
+  renderBilanChecklist();
+}
+function fillBilanPatient(){
+  const id = document.getElementById('b_patientSelect').value;
+  const p = patients.find(x=>x.id===id);
+  if(!p) return;
+  document.getElementById('b_nomprenom').value = p.nom+' '+p.prenom;
+  if(p.naissance) document.getElementById('b_age').value = computeAge(p.naissance) + ' ans';
+}
+function generateBilan(){
+  const selected = [...BILAN_COL1, ...BILAN_COL2].filter(t=>bilanChecked.has(t));
+  const autre = document.getElementById('b_autre').value.trim();
+  if(!selected.length && !autre){ alert("Cochez au moins une analyse."); return; }
+  const medecin = document.getElementById('b_medecin').value.trim() || '……………………………';
+  const qualif = document.getElementById('b_qualif').value.trim() || 'Médecin';
+  const date = document.getElementById('b_date').value ? formatDate(document.getElementById('b_date').value) : formatDate(new Date().toISOString().slice(0,10));
+  const nomprenom = document.getElementById('b_nomprenom').value.trim() || '……………………………';
+  const age = document.getElementById('b_age').value.trim() || '……';
+
+  const col1Html = BILAN_COL1.map(t=>`<div style="padding:3px 0;">${bilanChecked.has(t)?'☑':'☐'} ${escapeHtml(t)}</div>`).join('');
+  const col2Html = BILAN_COL2.map(t=>`<div style="padding:3px 0;">${bilanChecked.has(t)?'☑':'☐'} ${escapeHtml(t)}</div>`).join('');
+  const autreHtml = autre ? `<div style="padding:3px 0;">☑ ${escapeHtml(autre)}</div>` : '';
+
+  const doc = `
+    <div class="doc-header">
+      <div class="inst">
+        <strong>Polyclinique Ferhat Benybka</strong>
+        Gdyel — Wilaya d'Oran<br>
+        Établissement Public de Santé de Proximité
+      </div>
+      <div class="doctype">Gdyel, le ${date}</div>
+    </div>
+    <div class="doc-title">Demande de bilan</div>
+    <div class="doc-body" style="font-size:13px; line-height:1.7;">
+      <p><strong>Dr. ${escapeHtml(medecin)}</strong> — ${escapeHtml(qualif)}</p>
+      <p>Patient : <strong>${escapeHtml(nomprenom)}</strong> — Âge : ${escapeHtml(age)}</p>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:0 24px; margin-top:14px;">
+        <div>${col1Html}</div>
+        <div>${col2Html}${autreHtml}</div>
+      </div>
+    </div>
+    <div class="doc-footer">
+      <div></div>
+      <div class="signature-box">
+        <div>Cachet et signature du médecin</div>
+        <div class="signature-line">Dr. ${escapeHtml(medecin)}</div>
+      </div>
+    </div>
+  `;
+  document.getElementById('docPage').innerHTML = doc;
+  printDoc();
+}
+
+/* ---------- SHARED ---------- */
+function formatDate(iso){
+  if(!iso) return '';
+  const [y,m,d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+function printDoc(){
+  window.print();
+}
+
+document.addEventListener('click', e=>{
+  if(!e.target.closest('.search-box')) document.getElementById('medSuggestions').style.display='none';
+});
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('service-worker.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
